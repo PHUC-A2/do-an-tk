@@ -7,7 +7,15 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="hero"><div><p class="eyebrow">Phòng thí nghiệm bộ nhớ ảo</p><h1>Mô phỏng thuật toán LRU</h1><p>Ít được sử dụng gần đây nhất (Least Recently Used) — theo dõi Bảng trang (Page Table), RAM và thứ tự sử dụng gần đây.</p></div></header>
+  <header class="app-header">
+    <div class="app-header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/><path d="M17 8l2 2-2 2"/></svg></div>
+        <div class="brand-copy"><h1>Mô phỏng thuật toán LRU</h1><p>Quản lý bộ nhớ ảo · Least Recently Used</p></div>
+      </div>
+      <div class="user-chip"><div class="user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5.5 19c.7-3.2 3-5 6.5-5s5.8 1.8 6.5 5"/></svg></div><span>Naly Maixana</span></div>
+    </div>
+  </header>
   <main>
     <section class="grid">
       <article class="card"><h2>Cấu hình mô phỏng</h2><label>Số lượng khung trang (Frame)<input id="frameCount" type="number" min="1" max="20" value="3"></label><label>Chuỗi truy cập trang (Page)<span class="input-with-action"><input id="reference" value="1, 2, 3, 1, 4, 2"><button id="randomReference" type="button">Ngẫu nhiên</button></span></label><label>Tốc độ mô phỏng<select id="speed"><option value="1000">Chậm</option><option value="600" selected>Bình thường</option><option value="220">Nhanh</option></select></label><div id="message" class="message" role="alert"></div><div class="controls"><button id="start" class="primary" type="button">Chạy</button><button id="play" type="button" disabled>Tiếp tục</button><button id="step" type="button" disabled>Bước tiếp</button><button id="pause" type="button" disabled>Tạm dừng</button><button id="reset" type="button">Làm lại</button></div></article>
@@ -20,6 +28,7 @@
     <section class="card"><h2>Nhật ký truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trang (Page)</th><th>Kết quả</th><th>Trang thay thế</th><th>Thứ tự LRU hiện tại</th></tr></thead><tbody id="history"></tbody></table></div></section>
     <section class="card"><h2>Thống kê kết quả</h2><div class="stats"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Truy cập thành công (Hit)</span><strong id="hits">0</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faults">0</strong></div><div><span>Tỷ lệ truy cập thành công</span><strong id="hitRate">0%</strong></div><div><span>Tỷ lệ lỗi trang</span><strong id="faultRate">0%</strong></div></div></section>
   </main>
+  <footer class="app-footer"><div class="app-footer-inner"><span>© 2026 Naly Maixana. All rights reserved.</span><span>Hệ điều hành · Mô phỏng phân trang bộ nhớ ảo</span></div></footer>
   <script src="script.js?v=2"></script>
 </body>
 </html>

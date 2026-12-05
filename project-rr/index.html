@@ -7,9 +7,14 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
-        <h1>Mô phỏng lập lịch Round Robin</h1>
-        <p>Mô phỏng CPU, Ready Queue, Gantt Chart và các chỉ số hiệu suất RR.</p>
+    <header class="app-header">
+        <div class="app-header-inner">
+            <div class="brand">
+                <div class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 12h3M14 12h3M19 14c0 3-3 5-7 5H8"/></svg></div>
+                <div class="brand-copy"><h1>Mô phỏng lập lịch Round Robin</h1><p>CPU Scheduling · Round Robin</p></div>
+            </div>
+            <div class="user-chip"><div class="user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3"/><path d="M5.5 19c.7-3.2 3-5 6.5-5s5.8 1.8 6.5 5"/></svg></div><span>Thipphacon</span></div>
+        </div>
     </header>
     <main>
         <section class="grid">
@@ -122,6 +127,7 @@
             </article>
         </section>
     </main>
+    <footer class="app-footer"><div class="app-footer-inner"><span>© 2026 Thipphacon. All rights reserved.</span><span>Hệ điều hành · Mô phỏng phân trang bộ nhớ ảo</span></div></footer>
     <dialog id="glossary" class="glossary" aria-labelledby="glossaryTitle">
         <div class="glossary-header"><span aria-hidden="true">💡</span>
             <h2 id="glossaryTitle">Chú thích thuật ngữ</h2><button id="closeGlossary" class="glossary-close"
