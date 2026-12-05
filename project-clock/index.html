@@ -27,9 +27,14 @@
       </article>
     </section>
     <section class="grid visual-grid">
+      <article class="card"><h2>Không gian trang ảo</h2><div id="virtualPages" class="virtual-pages"></div></article>
       <article class="card"><h2>Bộ nhớ vật lý — vòng tròn Clock</h2><div id="clockRing" class="clock-ring"></div><div class="legend"><span><i class="dot zero"></i>Bit tham chiếu (Reference Bit) = 0</span><span><i class="dot one"></i>Bit tham chiếu (Reference Bit) = 1</span></div></article>
-      <article class="card"><h2>Trạng thái truy cập</h2><div class="access"><span>Trang truy cập</span><strong id="currentPage">—</strong></div><div class="stats"><div><span>Truy cập thành công (Hit)</span><strong id="hits">0</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faults">0</strong></div><div><span>Thay thế trang</span><strong id="replacements">0</strong></div></div></article>
     </section>
+    <section class="grid page-grid">
+      <article class="card"><h2>Trạng thái truy cập</h2><div class="access"><span>Trang truy cập</span><strong id="currentPage">—</strong></div><div class="stats"><div><span>Truy cập thành công (Hit)</span><strong id="hits">0</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faults">0</strong></div><div><span>Thay thế trang</span><strong id="replacements">0</strong></div></div></article>
+      <article class="card"><h2>Bảng trang (Page Table)</h2><div class="table-wrap"><table><thead><tr><th>Trang ảo</th><th>Số hiệu khung</th><th>Present / Valid</th></tr></thead><tbody id="pageTable"></tbody></table></div></article>
+    </section>
+    <section class="card"><h2>Diễn biến quét Clock</h2><div id="scanLog" class="scan-log"><span class="hint">Các lần kiểm tra và đặt Reference Bit sẽ hiển thị tại đây.</span></div></section>
     <section class="card"><h2>Lịch sử từng truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trang</th><th>Kết quả</th><th>Khung thay thế (Frame)</th><th>Kim đồng hồ (Clock Hand)</th></tr></thead><tbody id="history"></tbody></table></div></section>
     <section class="card"><h2>Kết quả tổng hợp</h2><div class="stats final"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Truy cập thành công (Hit)</span><strong id="hitRate">0%</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faultRate">0%</strong></div><div><span>Tổng lỗi trang</span><strong id="faultCount">0</strong></div></div></section>
   </main>
