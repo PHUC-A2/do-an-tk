@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Mô phỏng lập lịch Round Robin</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Mô phỏng lập lịch Round Robin</h1>
+        <p>Mô phỏng CPU, Ready Queue, Gantt Chart và các chỉ số hiệu suất RR.</p>
+    </header>
+    <main>
+        <section class="grid">
+            <article class="card">
+                <h2 class="title"><span class="tag">01</span>Tiến trình đầu vào<button class="help-toggle" data-tip="Process: Tiến trình&#10;AT (Arrival Time): Thời điểm đến&#10;BT (Burst Time): Thời gian xử lý" aria-label="Chú thích cho danh sách tiến trình">i</button></h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã tiến trình</th>
+                                <th>Thời điểm đến</th>
+                                <th>Thời gian xử lý</th>
+                                <th>Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+                <p class="tools"><button id="add">+ Thêm tiến trình</button><button id="sample">Dữ liệu mẫu</button></p>
+                <p class="note">Thời điểm đến: số nguyên ≥ 0 · Thời gian xử lý: số nguyên > 0</p>
+            </article>
+            <article class="card">
+                <h2 class="title"><span class="tag">02</span>Cấu hình & điều khiển<button class="help-toggle" data-tip="Time Quantum: Lát thời gian CPU cấp cho mỗi lượt&#10;ms (millisecond): Mili giây&#10;Bước tiếp: Chạy một lượt CPU" aria-label="Chú thích cho cấu hình và điều khiển">i</button></h2>
+                <div class="row">
+                    <div class="field"><label for="q">TIME QUANTUM (MS)</label><input id="q" type="number" min="1" value="2">
+                    </div>
+                    <div class="field"><label for="speed">TỐC ĐỘ</label><select id="speed">
+                            <option value="1100">Chậm</option>
+                            <option value="600" selected>Bình thường</option>
+                            <option value="220">Nhanh</option>
+                        </select></div>
+                </div>
+                <p class="tools"><button class="primary" id="start">Bắt đầu</button><button id="play" disabled>Tiếp
+                        tục</button><button id="step" disabled>Bước tiếp</button><button id="pause" disabled>Tạm
+                        dừng</button><button id="reset">Đặt lại</button></p>
+                <p id="msg" class="note">Sẵn sàng.</p>
+            </article>
+        </section>
+        <section class="card">
+            <h2 class="title"><span class="tag">03</span>Trạng thái mô phỏng<button class="help-toggle" data-tip="CPU (Central Processing Unit): Bộ xử lý trung tâm&#10;Ready Queue: Hàng đợi tiến trình sẵn sàng chờ CPU&#10;BT còn lại: Thời gian xử lý còn lại" aria-label="Chú thích cho trạng thái mô phỏng">i</button></h2>
+            <div class="simulation-state">
+                <div>
+                    <div class="metrics">
+                        <div class="metric"><small>Thời gian hiện tại</small><b id="clock">0 ms</b></div>
+                        <div class="metric"><small>CPU đang xử lý</small><b id="running">—</b></div>
+                        <div class="metric"><small>Ready Queue</small><b id="qc">0</b></div>
+                        <div class="metric"><small>Hoàn thành</small><b id="done">0/0</b></div>
+                    </div>
+                    <h3>Ready Queue — Hàng đợi sẵn sàng</h3>
+                    <div id="queue" class="queue"><span class="hint">Chưa bắt đầu mô phỏng.</span></div>
+                    <div id="legend" class="legend"></div>
+                </div>
+                <div>
+                    <h3 class="process-state-title">Trạng thái tiến trình</h3>
+                    <div class="table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Tiến trình</th>
+                                    <th>Thời điểm đến</th>
+                                    <th>Còn lại</th>
+                                </tr>
+                            </thead>
+                            <tbody id="processState"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <section class="card">
+            <h2 class="title"><span class="tag">04</span>Gantt Chart<button class="help-toggle" data-tip="Gantt Chart: Biểu đồ thứ tự và khoảng thời gian CPU thực thi&#10;Idle: CPU nhàn rỗi, chưa có tiến trình sẵn sàng" aria-label="Chú thích cho Gantt Chart">i</button></h2>
+            <div class="gbox">
+                <div id="gantt" class="gantt"><span class="hint">Biểu đồ sẽ xuất hiện sau khi bắt đầu.</span></div>
+                <div id="times" class="times"></div>
+            </div>
+            <div class="caption"><span id="gnote">Mỗi khối là một lượt cấp CPU.</span></div>
+        </section>
+        <section id="bottomGrid" class="grid">
+            <article id="timelineCard" class="card timeline-card">
+                <h2 class="title"><span class="tag">05</span>Diễn biến mô phỏng<button class="help-toggle" data-tip="Quantum: Một lát thời gian thực thi&#10;Ready Queue: Hàng đợi sẵn sàng&#10;CPU: Bộ xử lý trung tâm" aria-label="Chú thích cho diễn biến mô phỏng">i</button></h2>
+                <div id="log" class="log"><span class="hint">Các sự kiện sẽ hiển thị tại đây.</span></div>
+            </article>
+            <article id="resultsCard" class="card">
+                <h2 class="title"><span class="tag">06</span>Kết quả & hiệu suất<button class="help-toggle" data-tip="CT (Completion Time): Thời điểm hoàn thành&#10;TAT (Turnaround Time): Tổng thời gian hoàn thành&#10;WT (Waiting Time): Thời gian chờ&#10;Thời gian chờ trung bình: Waiting Time TB&#10;Thời gian quay vòng trung bình: Turnaround Time TB&#10;CPU Utilization: Mức sử dụng CPU&#10;Throughput: Số tiến trình hoàn thành trên đơn vị thời gian" aria-label="Chú thích cho kết quả và hiệu suất">i</button></h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tiến trình</th>
+                                <th>Thời điểm đến</th>
+                                <th>Thời gian xử lý</th>
+                                <th>Thời điểm hoàn tất</th>
+                                <th>Thời gian quay vòng</th>
+                                <th>Thời gian chờ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result">
+                            <tr>
+                                <td colspan="6">Chưa có kết quả.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="metrics" style="margin-top:12px">
+                    <div class="metric"><small>Thời gian chờ trung bình</small><b id="awt">—</b></div>
+                    <div class="metric"><small>Thời gian quay vòng trung bình</small><b id="atat">—</b></div>
+                    <div class="metric"><small>Mức sử dụng bộ xử lý</small><b id="util">—</b></div>
+                    <div class="metric"><small>Thông lượng</small><b id="through">—</b></div>
+                </div>
+            </article>
+        </section>
+    </main>
+    <dialog id="glossary" class="glossary" aria-labelledby="glossaryTitle">
+        <div class="glossary-header"><span aria-hidden="true">💡</span>
+            <h2 id="glossaryTitle">Chú thích thuật ngữ</h2><button id="closeGlossary" class="glossary-close"
+                aria-label="Đóng chú thích">×</button>
+        </div>
+        <div class="glossary-body">
+            <p>Giải thích các chữ viết tắt và thuật ngữ xuất hiện trong mô phỏng.</p>
+            <div class="table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Viết tắt / Tiếng Anh</th>
+                            <th>Ý nghĩa tiếng Việt</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>CPU (Central Processing Unit)</td>
+                            <td>Bộ xử lý trung tâm.</td>
+                        </tr>
+                        <tr>
+                            <td>RR (Round Robin)</td>
+                            <td>Thuật toán lập lịch luân phiên.</td>
+                        </tr>
+                        <tr>
+                            <td>Process</td>
+                            <td>Tiến trình.</td>
+                        </tr>
+                        <tr>
+                            <td>AT (Arrival Time)</td>
+                            <td>Thời điểm tiến trình đến hệ thống.</td>
+                        </tr>
+                        <tr>
+                            <td>BT (Burst Time)</td>
+                            <td>Thời gian CPU cần để thực thi tiến trình.</td>
+                        </tr>
+                        <tr>
+                            <td>CT (Completion Time)</td>
+                            <td>Thời điểm tiến trình hoàn thành.</td>
+                        </tr>
+                        <tr>
+                            <td>TAT (Turnaround Time)</td>
+                            <td>Tổng thời gian từ lúc tiến trình đến đến lúc hoàn thành: CT − AT.</td>
+                        </tr>
+                        <tr>
+                            <td>WT (Waiting Time)</td>
+                            <td>Tổng thời gian chờ trong hàng đợi: TAT − BT.</td>
+                        </tr>
+                        <tr>
+                            <td>Time Quantum</td>
+                            <td>Lát thời gian tối đa CPU cấp cho một tiến trình trong mỗi lượt.</td>
+                        </tr>
+                        <tr>
+                            <td>Ready Queue</td>
+                            <td>Hàng đợi các tiến trình đang sẵn sàng chờ CPU.</td>
+                        </tr>
+                        <tr>
+                            <td>Gantt Chart</td>
+                            <td>Biểu đồ thể hiện thứ tự và khoảng thời gian CPU thực thi.</td>
+                        </tr>
+                        <tr>
+                            <td>CPU Utilization</td>
+                            <td>Tỷ lệ thời gian CPU thực sự bận xử lý.</td>
+                        </tr>
+                        <tr>
+                            <td>Throughput</td>
+                            <td>Số tiến trình hoàn thành trong một đơn vị thời gian.</td>
+                        </tr>
+                        <tr>
+                            <td>ms (millisecond)</td>
+                            <td>Mili giây.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </dialog>
+    
+
+    <script src="script.js"></script>
+</body>
+</html>

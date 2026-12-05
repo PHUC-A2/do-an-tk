@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#3f2417">
+    <title>Mô phỏng lập lịch SRTF</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <h1>Mô phỏng lập lịch SRTF</h1>
+        </div>
+    </header>
+    <main>
+        <section class="setup-grid">
+            <article class="card">
+                <h2 class="title"><span class="tag">01</span>Tiến trình đầu vào</h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Mã tiến trình</th>
+                                <th>Thời điểm đến</th>
+                                <th>Thời gian xử lý</th>
+                                <th>Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rows"></tbody>
+                    </table>
+                </div>
+                <p class="tools"><button id="add">+ Thêm tiến trình</button><button id="sample">Dữ liệu mẫu</button></p>
+                <p class="note">Thời điểm đến: số nguyên ≥ 0 · Thời gian xử lý: số nguyên > 0</p>
+            </article>
+            <article class="card control-card">
+                <h2 class="title"><span class="tag">02</span>Mô phỏng & trạng thái</h2>
+                <div class="row">
+                    <div class="field"><label for="speed">TỐC ĐỘ</label><select id="speed">
+                            <option value="1100">Chậm</option>
+                            <option value="600" selected>Bình thường</option>
+                            <option value="220">Nhanh</option>
+                        </select></div>
+                </div>
+                <div class="tools control-actions">
+                    <button class="primary" id="start">Bắt đầu</button>
+                    <button id="play" disabled>Tiếp tục</button>
+                    <button id="step" disabled>Bước tiếp</button>
+                    <button id="pause" disabled>Tạm dừng</button>
+                    <button id="reset">Đặt lại</button>
+                </div>
+                <p id="msg" class="note" role="status" aria-live="polite">Sẵn sàng.</p>
+                <div class="simulation-dashboard" aria-labelledby="dashboardTitle">
+                    <div class="dashboard-head">
+                        <div>
+                            <h3 id="dashboardTitle">Trạng thái bộ lập lịch</h3>
+                            <p id="phase">Chưa bắt đầu mô phỏng</p>
+                        </div>
+                        <div class="dashboard-summary">
+                            <div class="clock-badge"><small>THỜI ĐIỂM</small><strong id="clock">0</strong> <span>mili
+                                    giây</span></div>
+                            <div class="done-badge">Hoàn thành<br><b id="done">0/0</b></div>
+                        </div>
+                    </div>
+                    <div class="decision-grid">
+                        <article class="cpu-panel" aria-live="polite">
+                            <div class="panel-heading">
+                                <div><span class="panel-kicker">BỘ XỬ LÝ</span>
+                                    <h4>Tiến trình được chọn</h4>
+                                </div>
+                                <span id="cpuState" class="cpu-state">Chưa chạy</span>
+                            </div>
+                            <div id="running" class="cpu-process">—</div>
+                            <div id="cpuMeta" class="cpu-meta">—</div>
+                            <div class="rt-display"><strong id="cpuRemaining">—</strong><span>Thời gian còn lại</span>
+                            </div>
+                            <div class="remaining-track" aria-label="Tỷ lệ thời gian còn lại so với ban đầu"><span
+                                    id="cpuProgress"></span></div>
+                            <div id="cpuDetail" class="cpu-detail">—</div>
+                        </article>
+                        <article class="queue-panel">
+                            <div class="panel-heading">
+                                <h4>Hàng đợi sẵn sàng</h4>
+                                <span class="queue-count"><span id="qc">0</span> đang chờ</span>
+                            </div>
+                            <ol id="queue" class="priority-list" aria-live="polite">
+                                <li class="hint">Chưa bắt đầu</li>
+                            </ol>
+                            <div class="queue-rule">Xếp theo thời gian còn lại tăng dần; nếu bằng nhau, ưu tiên tiến
+                                trình đến trước rồi đến thứ tự nhập.</div>
+                        </article>
+                    </div>
+                    <div class="decision-bar">
+                        <span id="decisionLabel" class="decision-label">CHƯA CHẠY</span>
+                        <p id="decision" class="decision-copy">—</p>
+                    </div>
+                </div>
+            </article>
+        </section>
+        <section class="paired-grid process-grid">
+            <article class="card">
+                <h2 class="title"><span class="tag">03</span>Biểu đồ Gantt</h2>
+                <div class="gbox">
+                    <div class="chart-area">
+                        <div id="gantt" class="gantt"><span class="hint">Chưa có tiến trình được thực thi.</span></div>
+                        <div id="timeCursor" class="time-cursor" style="--cursor:0%"><span id="cursorLabel">0</span>
+                        </div>
+                    </div>
+                    <div id="times" class="times"></div>
+                </div>
+                <div class="caption">
+                    <span id="gnote">Vạch dọc là thời điểm mô phỏng hiện tại.</span>
+                    <span>Gạch chéo: bị ngắt · ✓: hoàn tất</span>
+                </div>
+                <div id="legend" class="legend"></div>
+            </article>
+            <article class="card">
+                <h2 class="title"><span class="tag">04</span>Trạng thái tiến trình</h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tiến trình</th>
+                                <th>Thời điểm đến</th>
+                                <th>Thời gian xử lý</th>
+                                <th>Còn lại</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="processState"></tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+        <section id="bottomGrid" class="paired-grid bottom-grid">
+            <article id="timelineCard" class="card timeline-card">
+                <h2 class="title"><span class="tag">05</span>Diễn biến mô phỏng</h2>
+                <div id="log" class="log"><span class="hint">Chưa có diễn biến.</span></div>
+            </article>
+            <article id="resultsCard" class="card results-card">
+                <h2 class="title"><span class="tag">06</span>Kết quả & hiệu suất</h2>
+                <div class="table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Tiến trình</th>
+                                <th>Thời điểm đến</th>
+                                <th>Thời gian xử lý</th>
+                                <th>Thời điểm hoàn tất</th>
+                                <th>Thời gian quay vòng</th>
+                                <th>Thời gian chờ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="result">
+                            <tr>
+                                <td colspan="6">Kết quả hiển thị sau khi mô phỏng hoàn tất.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="metrics" style="margin-top:12px">
+                    <div class="metric"><small>Thời gian chờ trung bình</small><b id="awt">—</b></div>
+                    <div class="metric"><small>Thời gian quay vòng trung bình</small><b id="atat">—</b></div>
+                    <div class="metric"><small>Mức sử dụng bộ xử lý</small><b id="util">—</b></div>
+                    <div class="metric"><small>Thông lượng</small><b id="through">—</b></div>
+                </div>
+            </article>
+        </section>
+    </main>
+    
+
+    <script src="script.js"></script>
+</body>
+</html>

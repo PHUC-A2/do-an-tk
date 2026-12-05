@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mô phỏng phân trang LRU</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero"><div><p class="eyebrow">Virtual Memory Lab</p><h1>Mô phỏng thuật toán LRU</h1><p>Least Recently Used — theo dõi Page Table, RAM và thứ tự sử dụng gần đây.</p></div></header>
+  <main>
+    <section class="grid">
+      <article class="card"><h2>Cấu hình mô phỏng</h2><label>Số lượng Frame<input id="frameCount" type="number" min="1" value="3"></label><label>Chuỗi truy cập Page<input id="reference" value="1, 2, 3, 1, 4, 2"></label><label>Tốc độ mô phỏng<select id="speed"><option value="1000">Chậm</option><option value="600" selected>Bình thường</option><option value="220">Nhanh</option></select></label><div id="message" class="message" role="alert"></div><div class="controls"><button id="start" class="primary" type="button">Chạy</button><button id="step" type="button" disabled>Bước tiếp</button><button id="pause" type="button" disabled>Tạm dừng</button><button id="reset" type="button">Làm lại</button></div></article>
+      <article class="card"><h2>Giải thích bước hiện tại</h2><div id="stepBadge" class="badge">Chờ khởi tạo</div><p id="explanation">Nhập dữ liệu và nhấn Chạy để bắt đầu mô phỏng.</p></article>
+    </section>
+    <section class="grid memory-grid">
+      <article class="card"><h2>RAM vật lý</h2><div id="frames" class="frames"></div></article>
+      <article class="card"><h2>Page Table & LRU Order</h2><div class="subhead">Mới nhất → Cũ nhất</div><div id="lruOrder" class="lru-order"></div><div id="pageTable" class="page-table"></div></article>
+    </section>
+    <section class="card"><h2>Nhật ký truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Page</th><th>Kết quả</th><th>Trang thay thế</th><th>LRU hiện tại</th></tr></thead><tbody id="history"></tbody></table></div></section>
+    <section class="card"><h2>Thống kê kết quả</h2><div class="stats"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Page Hit</span><strong id="hits">0</strong></div><div><span>Page Fault</span><strong id="faults">0</strong></div><div><span>Hit Rate</span><strong id="hitRate">0%</strong></div><div><span>Fault Rate</span><strong id="faultRate">0%</strong></div></div></section>
+  </main>
+  <script src="script.js?v=2"></script>
+</body>
+</html>
