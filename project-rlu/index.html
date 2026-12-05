@@ -15,7 +15,7 @@
     </section>
     <section class="grid memory-grid">
       <article class="card"><h2>Không gian địa chỉ ảo & RAM vật lý</h2><div id="virtualPages" class="virtual-pages"></div><h3>RAM vật lý</h3><div id="frames" class="frames"></div></article>
-      <article class="card"><h2>Bảng trang (Page Table) & thứ tự LRU</h2><div class="subhead">Mới nhất → Cũ nhất</div><div id="lruOrder" class="lru-order"></div><div id="pageTable" class="page-table"></div></article>
+      <article class="card"><h2>Bảng trang (Page Table) & thứ tự LRU</h2><div class="subhead">Mới nhất → Cũ nhất</div><div id="lruOrder" class="lru-order"></div><div class="table-wrap page-table-wrap"><table class="page-table"><thead><tr><th>Trang ảo</th><th>Số hiệu khung trang</th><th>Present / Valid</th></tr></thead><tbody id="pageTable"></tbody></table></div></article>
     </section>
     <section class="card"><h2>Nhật ký truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trang (Page)</th><th>Kết quả</th><th>Trang thay thế</th><th>Thứ tự LRU hiện tại</th></tr></thead><tbody id="history"></tbody></table></div></section>
     <section class="card"><h2>Thống kê kết quả</h2><div class="stats"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Truy cập thành công (Hit)</span><strong id="hits">0</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faults">0</strong></div><div><span>Tỷ lệ truy cập thành công</span><strong id="hitRate">0%</strong></div><div><span>Tỷ lệ lỗi trang</span><strong id="faultRate">0%</strong></div></div></section>
