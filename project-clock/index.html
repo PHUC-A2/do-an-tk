@@ -7,16 +7,18 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="hero"><div><p class="eyebrow">Virtual Memory Lab</p><h1>Mô phỏng thuật toán Clock</h1><p>Second Chance Page Replacement — quan sát Reference Bit và vị trí Clock Hand.</p></div></header>
+  <header class="hero"><div><p class="eyebrow">Phòng thí nghiệm bộ nhớ ảo</p><h1>Mô phỏng thuật toán Clock</h1><p>Thay thế trang lần thứ hai (Second Chance) — quan sát Bit tham chiếu (Reference Bit) và vị trí Kim đồng hồ (Clock Hand).</p></div></header>
   <main>
     <section class="grid">
       <article class="card">
         <h2>Cấu hình mô phỏng</h2>
-        <label>Chuỗi tham chiếu trang<input id="reference" value="1, 2, 3, 2, 4, 1, 5"></label>
-        <label>Số lượng Frame<input id="frameCount" type="number" min="1" value="3"></label>
+        <label>Chuỗi tham chiếu trang (Page Reference String)
+          <span class="input-with-action"><input id="reference" value="1, 2, 3, 2, 4, 1, 5"><button id="randomReference" type="button">Ngẫu nhiên</button></span>
+        </label>
+        <label>Số lượng khung trang (Frame)<input id="frameCount" type="number" min="1" max="20" value="3"></label>
         <label>Tốc độ mô phỏng<select id="speed"><option value="1000">Chậm</option><option value="600" selected>Bình thường</option><option value="220">Nhanh</option></select></label>
         <div id="message" class="message" role="alert"></div>
-        <div class="controls"><button id="start" class="primary" type="button">Chạy</button><button id="step" type="button" disabled>Bước tiếp</button><button id="pause" type="button" disabled>Tạm dừng</button><button id="reset" type="button">Làm lại</button></div>
+        <div class="controls"><button id="start" class="primary" type="button">Chạy</button><button id="play" type="button" disabled>Tiếp tục</button><button id="step" type="button" disabled>Bước tiếp</button><button id="pause" type="button" disabled>Tạm dừng</button><button id="reset" type="button">Làm lại</button></div>
       </article>
       <article class="card explanation">
         <h2>Giải thích bước hiện tại</h2>
@@ -25,11 +27,11 @@
       </article>
     </section>
     <section class="grid visual-grid">
-      <article class="card"><h2>Bộ nhớ vật lý — vòng tròn Clock</h2><div id="clockRing" class="clock-ring"></div><div class="legend"><span><i class="dot zero"></i>Reference Bit = 0</span><span><i class="dot one"></i>Reference Bit = 1</span></div></article>
-      <article class="card"><h2>Trạng thái truy cập</h2><div class="access"><span>Trang truy cập</span><strong id="currentPage">—</strong></div><div class="stats"><div><span>Page Hit</span><strong id="hits">0</strong></div><div><span>Page Fault</span><strong id="faults">0</strong></div><div><span>Thay thế</span><strong id="replacements">0</strong></div></div></article>
+      <article class="card"><h2>Bộ nhớ vật lý — vòng tròn Clock</h2><div id="clockRing" class="clock-ring"></div><div class="legend"><span><i class="dot zero"></i>Bit tham chiếu (Reference Bit) = 0</span><span><i class="dot one"></i>Bit tham chiếu (Reference Bit) = 1</span></div></article>
+      <article class="card"><h2>Trạng thái truy cập</h2><div class="access"><span>Trang truy cập</span><strong id="currentPage">—</strong></div><div class="stats"><div><span>Truy cập thành công (Hit)</span><strong id="hits">0</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faults">0</strong></div><div><span>Thay thế trang</span><strong id="replacements">0</strong></div></div></article>
     </section>
-    <section class="card"><h2>Lịch sử từng truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trang</th><th>Kết quả</th><th>Frame thay thế</th><th>Clock Hand</th></tr></thead><tbody id="history"></tbody></table></div></section>
-    <section class="card"><h2>Kết quả tổng hợp</h2><div class="stats final"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Page Hit</span><strong id="hitRate">0%</strong></div><div><span>Page Fault</span><strong id="faultRate">0%</strong></div><div><span>Lỗi trang</span><strong id="faultCount">0</strong></div></div></section>
+    <section class="card"><h2>Lịch sử từng truy cập</h2><div class="table-wrap"><table><thead><tr><th>Bước</th><th>Trang</th><th>Kết quả</th><th>Khung thay thế (Frame)</th><th>Kim đồng hồ (Clock Hand)</th></tr></thead><tbody id="history"></tbody></table></div></section>
+    <section class="card"><h2>Kết quả tổng hợp</h2><div class="stats final"><div><span>Tổng truy cập</span><strong id="total">0</strong></div><div><span>Truy cập thành công (Hit)</span><strong id="hitRate">0%</strong></div><div><span>Lỗi trang (Fault)</span><strong id="faultRate">0%</strong></div><div><span>Tổng lỗi trang</span><strong id="faultCount">0</strong></div></div></section>
   </main>
   <script src="script.js?v=2"></script>
 </body>
