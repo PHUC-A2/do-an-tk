@@ -444,6 +444,7 @@ const COLORS = ['#b45309', '#047857', '#7e22ce', '#be123c', '#0e7490', '#4d7c0f'
             if (at >= schedule.length) {
                 pause();
                 say('Mô phỏng đã hoàn thành.', 'ok');
+                if (window.SimHistory) window.SimHistory.save();
             }
         }
 
@@ -500,3 +501,52 @@ const COLORS = ['#b45309', '#047857', '#7e22ce', '#be123c', '#0e7490', '#4d7c0f'
         new ResizeObserver(syncTimelineHeight).observe($('resultsCard'));
         window.addEventListener('resize', syncTimelineHeight);
         loadSample();
+
+        // ===== Lịch sử mô phỏng (Simulation History) =====
+        (function () {
+            if (!window.SimHistory) return;
+            const controlIds = ['start', 'play', 'step', 'pause', 'reset', 'add', 'sample', 'speed'];
+
+            function snapshotInput() {
+                return {
+                    processes: processes.map(process => [String(process[0]).trim(), Number(process[1]), Number(process[2])])
+                };
+            }
+
+            function currentSummary() {
+                return {
+                    avgWaiting: $('awt').textContent,
+                    avgTurnaround: $('atat').textContent,
+                    cpuUtilization: $('util').textContent,
+                    throughput: $('through').textContent
+                };
+            }
+
+            function setInteractive(enabled) {
+                controlIds.forEach(id => { const el = $(id); if (el) el.disabled = !enabled; });
+                document.querySelectorAll('#rows input, #rows button.remove').forEach(el => { el.disabled = !enabled; });
+            }
+
+            window.SimHistory.init({
+                algorithm: 'SRTF',
+                getInput: snapshotInput,
+                getSummary: currentSummary,
+                describeInput(input) {
+                    const list = (input.processes || []).map(p => `${p[0]}(${p[1]}, ${p[2]})`);
+                    return `${(input.processes || []).length} tiến trình · ${list.join(' · ')}`;
+                },
+                describeSummary(summary) {
+                    return `Chờ TB: ${summary.avgWaiting} · Quay vòng TB: ${summary.avgTurnaround} · CPU: ${summary.cpuUtilization} · Thông lượng: ${summary.throughput}`;
+                },
+                restore(input, options) {
+                    processes = (input.processes || []).map(p => [p[0], Number(p[1]), Number(p[2])]);
+                    renderRows();
+                    reset();
+                    start();
+                    at = schedule.length;
+                    render();
+                    if (options && options.readOnly) pause();
+                },
+                setInteractive
+            });
+        })();

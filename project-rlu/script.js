@@ -58,7 +58,7 @@ function renderHistory() {
 function renderStats(s) {
   const state = s || { hits: 0, faults: 0 }, total = stepIndex; $('total').textContent = total; $('hits').textContent = state.hits; $('faults').textContent = state.faults; $('hitRate').textContent = total ? (100 * state.hits / total).toFixed(1) + '%' : '0%'; $('faultRate').textContent = total ? (100 * state.faults / total).toFixed(1) + '%' : '0%';
 }
-function step() { if (stepIndex < steps.length) { stepIndex++; render(); } if (stepIndex >= steps.length) pause(); }
+function step() { if (stepIndex < steps.length) { stepIndex++; render(); if (stepIndex >= steps.length) { pause(); if (window.SimHistory) window.SimHistory.save(); } } }
 function play() { if (!steps.length || stepIndex >= steps.length) return; clearInterval(timer); timer = setInterval(step, Number($('speed').value)); $('pause').disabled = false; $('play').disabled = true; $('start').disabled = true; $('step').disabled = true; }
 function pause() { clearInterval(timer); timer = null; $('pause').disabled = true; $('play').disabled = !steps.length || stepIndex >= steps.length; $('start').disabled = false; if (steps.length && stepIndex < steps.length) $('step').disabled = false; else if (steps.length) $('step').disabled = true; }
 function generateRandomReference() {
@@ -70,3 +70,53 @@ function generateRandomReference() {
 }
 function reset() { pause(); setConfigDisabled(false); steps = []; stepIndex = 0; frameCount = 0; $('start').disabled = false; $('play').disabled = true; $('step').disabled = true; $('pause').disabled = true; $('history').innerHTML = ''; $('pageTable').innerHTML = ''; say(''); render(); }
 $('start').onclick = start; $('play').onclick = play; $('step').onclick = step; $('pause').onclick = pause; $('reset').onclick = reset; $('randomReference').onclick = generateRandomReference; $('speed').onchange = () => { if (timer) play(); }; render();
+
+/* ===== Lịch sử mô phỏng (Simulation History) ===== */
+(function () {
+  if (!window.SimHistory) return;
+
+  function snapshotInput() {
+    const refs = steps.length
+      ? steps.map(step => step.page)
+      : $('reference').value.split(',').map(x => Number(x.trim())).filter(x => Number.isInteger(x) && x >= 0);
+    return { frameCount: frameCount || Number($('frameCount').value), reference: refs };
+  }
+
+  function currentSummary() {
+    return {
+      total: $('total').textContent,
+      hits: $('hits').textContent,
+      faults: $('faults').textContent,
+      hitRate: $('hitRate').textContent,
+      faultRate: $('faultRate').textContent
+    };
+  }
+
+  function setInteractive(enabled) {
+    ['frameCount', 'reference', 'randomReference', 'speed', 'start', 'play', 'step', 'pause', 'reset'].forEach(id => {
+      const el = $(id); if (el) el.disabled = !enabled;
+    });
+  }
+
+  window.SimHistory.init({
+    algorithm: 'LRU',
+    getInput: snapshotInput,
+    getSummary: currentSummary,
+    describeInput(input) {
+      return `${input.frameCount} khung trang · Chuỗi: ${(input.reference || []).join(', ')}`;
+    },
+    describeSummary(summary) {
+      return `Tổng ${summary.total} · Hit ${summary.hits} · Fault ${summary.faults} · Hit rate ${summary.hitRate} · Fault rate ${summary.faultRate}`;
+    },
+    restore(input, options) {
+      $('frameCount').value = input.frameCount;
+      $('reference').value = (input.reference || []).join(', ');
+      reset();
+      start();
+      stepIndex = steps.length;
+      render();
+      if (options && options.readOnly) pause();
+    },
+    setInteractive
+  });
+})();

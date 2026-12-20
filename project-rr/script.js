@@ -9,7 +9,59 @@ const C = ['#175cd3', '#0f8a62', '#7f56d9', '#d06b14', '#087ea4', '#c11574']; le
         function gantt(v) { let g = $('gantt'), z = $('times'); if (!v.length) { g.className = 'gantt'; g.innerHTML = '<span class="hint">Chưa có khoảng xử lý nào được thực thi.</span>'; z.innerHTML = ''; return } let all = v.at(-1).e - v[0].s, off = 0, compact = v.length > 10; g.className = 'gantt ' + (compact ? 'compact' : ''); g.innerHTML = v.map(e => '<div class="slot" style="--d:' + (e.e - e.s) + ';background:' + (e.id === 'IDLE' ? '#64748b' : C[S.find(p => p.id === e.id).i % C.length]) + '" title="' + e.id + ': ' + e.s + '–' + e.e + ' ms"><span class="name">' + e.id + '</span><small>' + e.s + '–' + e.e + '</small></div>').join(''); z.innerHTML = v.map(e => { let x = off / all * 100; off += e.e - e.s; return '<span style="left:' + x + '%">' + e.s + '</span>' }).join('') + '<span style="left:100%">' + v.at(-1).e + '</span>'; $('gnote').textContent = compact ? 'Đang thu gọn để hiển thị toàn bộ ' + v.length + ' khoảng thời gian.' : 'Mỗi khối là một lượt cấp CPU.' }
         function result(final) { $('result').innerHTML = S.map(p => { let tat = final ? p.ct - p.a : '—', wt = final ? tat - p.b : '—'; return '<tr><td><b>' + p.id + '</b></td><td>' + p.a + '</td><td>' + p.b + '</td><td>' + (final ? p.ct : '—') + '</td><td>' + tat + '</td><td>' + wt + '</td></tr>' }).join(''); if (!final) return ['awt', 'atat', 'util', 'through'].forEach(x => $(x).textContent = '—'); let n = S.length, aw = S.reduce((x, p) => x + p.ct - p.a - p.b, 0) / n, aa = S.reduce((x, p) => x + p.ct - p.a, 0) / n, total = E.at(-1).e, busy = E.filter(e => e.id !== 'IDLE').reduce((x, e) => x + e.e - e.s, 0); $('awt').textContent = aw.toFixed(2) + ' ms'; $('atat').textContent = aa.toFixed(2) + ' ms'; $('util').textContent = (100 * busy / total).toFixed(1) + '%'; $('through').textContent = (n / total).toFixed(3) + ' tiến trình/mili giây' }
         function syncTimelineHeight() { const timeline = $('timelineCard'), results = $('resultsCard'), log = $('log'); if (!timeline || !results || !log) return; if (window.innerWidth <= 800) { timeline.style.height = ''; log.style.height = ''; return } const cardStyle = getComputedStyle(timeline), title = timeline.querySelector('.title'), titleStyle = getComputedStyle(title), reserved = parseFloat(cardStyle.paddingTop) + parseFloat(cardStyle.paddingBottom) + title.offsetHeight + parseFloat(titleStyle.marginBottom), logHeight = Math.max(120, results.offsetHeight - reserved); timeline.style.height = results.offsetHeight + 'px'; log.style.height = logHeight + 'px' }
-        function step() { if (at < E.length) { at++; render() } if (at >= E.length) pause() } function play() { if (at >= E.length) return; clearInterval(timer); timer = setInterval(step, +$('speed').value); $('play').disabled = $('step').disabled = true; $('pause').disabled = false } function pause() { clearInterval(timer); timer = null; $('pause').disabled = true; $('play').disabled = $('step').disabled = !E.length || at >= E.length } function reset() { pause(); E = []; S = []; at = 0; render(); $('done').textContent = '0/' + P.length; $('legend').innerHTML = ''; $('gnote').textContent = 'Mỗi khối là một lượt cấp CPU.' }
+        function step() { if (at < E.length) { at++; render(); if (at >= E.length) { pause(); if (window.SimHistory) window.SimHistory.save() } } } function play() { if (at >= E.length) return; clearInterval(timer); timer = setInterval(step, +$('speed').value); $('play').disabled = $('step').disabled = true; $('pause').disabled = false } function pause() { clearInterval(timer); timer = null; $('pause').disabled = true; $('play').disabled = $('step').disabled = !E.length || at >= E.length } function reset() { pause(); E = []; S = []; at = 0; render(); $('done').textContent = '0/' + P.length; $('legend').innerHTML = ''; $('gnote').textContent = 'Mỗi khối là một lượt cấp CPU.' }
         new ResizeObserver(syncTimelineHeight).observe($('resultsCard'));
         window.addEventListener('resize', syncTimelineHeight);
         $('add').onclick = () => { let n = P.length + 1; while (P.some(x => x[0] === 'P' + n)) n++; P.push(['P' + n, 0, 1]); rows(); reset() }; $('sample').onclick = sample; $('start').onclick = start; $('step').onclick = step; $('play').onclick = play; $('pause').onclick = pause; $('reset').onclick = () => { reset(); say('Đã đặt lại trạng thái mô phỏng.') }; $('q').oninput = reset; $('speed').onchange = () => { if (timer) play() }; sample();
+
+        // ===== Lịch sử mô phỏng (Simulation History) =====
+        (function () {
+            if (!window.SimHistory) return;
+
+            function snapshotInput() {
+                return {
+                    quantum: Number($('q').value),
+                    processes: P.map(process => [process[0], Number(process[1]), Number(process[2])])
+                };
+            }
+
+            function currentSummary() {
+                return {
+                    avgWaiting: $('awt').textContent,
+                    avgTurnaround: $('atat').textContent,
+                    cpuUtilization: $('util').textContent,
+                    throughput: $('through').textContent
+                };
+            }
+
+            function setInteractive(enabled) {
+                ['start', 'play', 'step', 'pause', 'reset', 'add', 'sample', 'q', 'speed'].forEach(id => {
+                    const el = $(id); if (el) el.disabled = !enabled;
+                });
+                document.querySelectorAll('[data-k], [data-d]').forEach(el => { el.disabled = !enabled; });
+            }
+
+            window.SimHistory.init({
+                algorithm: 'RR',
+                getInput: snapshotInput,
+                getSummary: currentSummary,
+                describeInput(input) {
+                    const list = (input.processes || []).map(p => `${p[0]}(${p[1]}, ${p[2]})`);
+                    return `Quantum ${input.quantum} ms · ${(input.processes || []).length} tiến trình · ${list.join(' · ')}`;
+                },
+                describeSummary(summary) {
+                    return `Chờ TB: ${summary.avgWaiting} · Quay vòng TB: ${summary.avgTurnaround} · CPU: ${summary.cpuUtilization} · Thông lượng: ${summary.throughput}`;
+                },
+                restore(input, options) {
+                    P = (input.processes || []).map(p => [p[0], Number(p[1]), Number(p[2])]);
+                    $('q').value = input.quantum;
+                    rows();
+                    reset();
+                    start();
+                    at = E.length;
+                    render();
+                    if (options && options.readOnly) pause();
+                },
+                setInteractive
+            });
+        })();

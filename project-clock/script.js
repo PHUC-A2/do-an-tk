@@ -436,6 +436,7 @@ function advanceMicroStep() {
   }
   cursor++;
   renderState();
+  if (cursor >= timeline.length && window.SimHistory) window.SimHistory.save();
 }
 
 function step() {
@@ -445,6 +446,7 @@ function step() {
   while (end < timeline.length && timeline[end].accessId === accessId) end++;
   cursor = end;
   renderState();
+  if (cursor >= timeline.length && window.SimHistory) window.SimHistory.save();
 }
 
 function play() {
@@ -501,3 +503,53 @@ $('reset').onclick = reset;
 $('randomReference').onclick = generateRandomReference;
 $('speed').onchange = () => { if (timer) play(); };
 renderInitial();
+
+/* ===== Lịch sử mô phỏng (Simulation History) ===== */
+(function () {
+  if (!window.SimHistory) return;
+
+  function snapshotInput() {
+    const parsed = parseInput();
+    if (parsed.error) return { frameCount: frameCount || 0, reference: [] };
+    return { frameCount: parsed.count, reference: parsed.refs };
+  }
+
+  function currentSummary() {
+    return {
+      total: $('total').textContent,
+      hits: $('hits').textContent,
+      faults: $('faults').textContent,
+      replacements: $('replacements').textContent,
+      hitRate: $('hitRate').textContent,
+      faultRate: $('faultRate').textContent
+    };
+  }
+
+  function setInteractive(enabled) {
+    ['frameCount', 'reference', 'randomReference', 'speed', 'start', 'play', 'step', 'pause', 'reset'].forEach(id => {
+      const el = $(id); if (el) el.disabled = !enabled;
+    });
+  }
+
+  window.SimHistory.init({
+    algorithm: 'Clock',
+    getInput: snapshotInput,
+    getSummary: currentSummary,
+    describeInput(input) {
+      return `${input.frameCount} khung trang · Chuỗi: ${(input.reference || []).join(', ')}`;
+    },
+    describeSummary(summary) {
+      return `Tổng ${summary.total} · Hit ${summary.hits} · Fault ${summary.faults} · Thay thế ${summary.replacements} · Hit rate ${summary.hitRate} · Fault rate ${summary.faultRate}`;
+    },
+    restore(input, options) {
+      $('frameCount').value = input.frameCount;
+      $('reference').value = (input.reference || []).join(', ');
+      reset();
+      start();
+      cursor = timeline.length;
+      renderState();
+      if (options && options.readOnly) pause();
+    },
+    setInteractive
+  });
+})();
