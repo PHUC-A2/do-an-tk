@@ -2,20 +2,28 @@
  * history-manager.js
  * Quản lý "Lịch sử mô phỏng" dùng chung cho SRTF · RR · LRU · Clock.
  * - Phiên ẩn danh: sessionStorage('sim_session_id') tạo bằng crypto.randomUUID() (có fallback).
+ *   Tên hiển thị ẩn danh sinh ngẫu nhiên theo phiên: sessionStorage('sim_anon_name').
  * - Lưu bằng LocalStorage, key riêng theo thuật toán: sim_history_<ALGO>.
  * - Chống trùng lặp theo input_data (JSON chuẩn hoá) so với bản ghi gần nhất.
  * - TTL 7 ngày, tự dọn hết hạn khi tải trang, giới hạn 20 bản ghi (FIFO), xử lý QuotaExceededError.
- * - UI: nút ở góc trên bên phải header -> panel danh sách -> xem chi tiết (chỉ đọc).
+ * - UI: nhấn Avatar -> dropdown -> "Lịch sử mô phỏng" -> panel danh sách -> xem chi tiết (chỉ đọc).
  */
 (function () {
   'use strict';
 
   var SESSION_KEY = 'sim_session_id';
+  var ANON_NAME_KEY = 'sim_anon_name';
   var KEY_PREFIX = 'sim_history_';
   var MAX_RECORDS = 20;
   var TTL = 7 * 24 * 60 * 60 * 1000; // 7 ngày
 
-  var ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>';
+  var ICON_HISTORY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v4h4"/><path d="M12 8v4l3 2"/></svg>';
+  var ICON_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3"/><path d="M5.5 19c.7-3.2 3-5 6.5-5s5.8 1.8 6.5 5"/></svg>';
+  var ICON_CARET = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  var ICON_RENAME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+
+  var ANON_ANIMALS = ['Cáo', 'Sếu', 'Báo', 'Hạc', 'Cú', 'Sói', 'Rùa', 'Mèo', 'Nai', 'Ưng'];
+  var ANON_TONES = ['Bạc', 'Xanh', 'Đen', 'Đỏ', 'Vàng', 'Tím', 'Trắng', 'Xám', 'Lam', 'Ngọc'];
 
   var config = null;
   var elements = {};
@@ -44,6 +52,56 @@
       try { window.sessionStorage.setItem(SESSION_KEY, id); } catch (error) { /* bỏ qua */ }
     }
     return id;
+  }
+
+  function randomAnonName() {
+    var animal = ANON_ANIMALS[Math.floor(Math.random() * ANON_ANIMALS.length)];
+    var tone = ANON_TONES[Math.floor(Math.random() * ANON_TONES.length)];
+    return animal + ' ' + tone;
+  }
+
+  function setAnonName(name) {
+    try { window.sessionStorage.setItem(ANON_NAME_KEY, name); } catch (error) { /* bỏ qua */ }
+  }
+
+  /* Tên ẩn danh ngẫu nhiên, ổn định trong phạm vi một phiên làm việc. */
+  function getAnonName() {
+    var name = null;
+    try { name = window.sessionStorage.getItem(ANON_NAME_KEY); } catch (error) { name = null; }
+    if (!name) {
+      name = randomAnonName();
+      setAnonName(name);
+    }
+    return name;
+  }
+
+  /* Cập nhật tên ẩn danh ở chip + đầu dropdown. */
+  function applyAnonName(name) {
+    if (elements.nameSpan) elements.nameSpan.textContent = name;
+    if (elements.menuName) elements.menuName.textContent = name;
+    if (elements.chip) elements.chip.setAttribute('aria-label', 'Tài khoản ẩn danh: ' + name);
+  }
+
+  /* Đổi tên ẩn danh: nhập tên tự chọn; bỏ trống để lấy tên ngẫu nhiên. */
+  function renameAnon() {
+    closeMenu();
+    var current = getAnonName();
+    openDialog({
+      title: 'Đổi tên ẩn danh',
+      message: 'Nhập tên mới (tối đa 24 ký tự). Để trống để lấy tên ngẫu nhiên.',
+      withInput: true,
+      defaultValue: current,
+      confirmText: 'Lưu tên',
+      onConfirm: function (value) {
+        var name = String(value || '').trim().slice(0, 24);
+        if (!name) {
+          name = current;
+          for (var attempt = 0; attempt < 12 && name === current; attempt++) name = randomAnonName();
+        }
+        setAnonName(name);
+        applyAnonName(name);
+      }
+    });
   }
 
   function storageKey(algorithm) {
@@ -126,11 +184,22 @@
     var style = document.createElement('style');
     style.id = 'sh-styles';
     style.textContent = [
-      '.sh-history-btn{display:inline-flex;align-items:center;gap:7px;margin-left:auto;margin-right:10px;height:36px;padding:0 12px;border:1px solid rgba(255,255,255,.35)!important;border-radius:999px!important;background:rgba(255,255,255,.12)!important;color:#fff!important;font-size:.82rem;font-weight:700;cursor:pointer}',
-      'button.sh-history-btn:hover:not(:disabled){background:rgba(255,255,255,.26)!important;transform:none!important}',
-      '.sh-history-btn svg{width:17px;height:17px}',
-      '.sh-history-btn .sh-count{font-weight:600;opacity:.9}',
-      '@media(max-width:640px){.sh-history-btn .sh-label{display:none}}',
+      '.sh-user-chip{cursor:pointer;user-select:none;transition:background .16s}',
+      '.sh-user-chip:hover{background:rgba(255,255,255,.2)}',
+      '.sh-user-chip .sh-caret{width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;opacity:.8;transition:transform .16s}',
+      '.sh-user-chip .sh-caret svg{width:14px;height:14px}',
+      '.sh-user-chip.open .sh-caret{transform:rotate(180deg)}',
+      '.sh-menu{position:fixed;z-index:920;min-width:236px;padding:8px;border-radius:14px;background:var(--card,#fff);color:var(--ink,#172033);border:1px solid var(--line,#dbe3f0);box-shadow:0 18px 40px rgba(15,20,30,.24);opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .16s ease,transform .16s ease,visibility .16s}',
+      '.sh-menu.open{opacity:1;visibility:visible;transform:translateY(0)}',
+      '.sh-menu-head{display:flex;align-items:center;gap:10px;padding:8px 8px 10px;border-bottom:1px solid var(--line,#dbe3f0);margin-bottom:6px}',
+      '.sh-menu-avatar{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:50%;background:var(--primary,var(--blue,#175cd3));color:#fff}',
+      '.sh-menu-avatar svg{width:18px;height:18px}',
+      '.sh-menu-head strong{display:block;font-size:13px;line-height:1.2}',
+      '.sh-menu-head small{display:block;font-size:11px;color:var(--muted,#6b7280);line-height:1.3}',
+      'button.sh-menu-item{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border:0!important;border-radius:10px;background:transparent!important;color:var(--ink,#172033)!important;font-size:13px;font-weight:600;cursor:pointer;text-align:left}',
+      'button.sh-menu-item:hover:not(:disabled){background:rgba(127,127,127,.14)!important;transform:none!important}',
+      '.sh-menu-item svg{width:16px;height:16px;flex:0 0 16px}',
+      '.sh-menu-item .sh-count{margin-left:auto;font-size:11.5px;color:var(--muted,#6b7280);font-weight:700}',
       '.sh-overlay{position:fixed;inset:0;z-index:900;background:rgba(18,24,38,.46);opacity:0;visibility:hidden;transition:opacity .22s ease,visibility .22s ease}',
       '.sh-overlay.open{opacity:1;visibility:visible}',
       '.sh-panel{position:absolute;top:0;right:0;height:100%;width:min(470px,94vw);display:flex;flex-direction:column;background:var(--card,#fff);color:var(--ink,#172033);box-shadow:-18px 0 46px rgba(15,20,30,.3);transform:translateX(100%);transition:transform .26s ease}',
@@ -160,26 +229,240 @@
       '.sh-del{border:1px solid var(--line,#dbe3f0)!important;background:transparent!important;color:var(--red,#b42318)!important;border-radius:9px;padding:8px 12px;font-size:12.5px;font-weight:700;cursor:pointer}',
       'button.sh-del:hover:not(:disabled){background:rgba(180,35,24,.1)!important;transform:none!important}',
       '.sh-banner{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:960;display:flex;align-items:center;gap:12px;max-width:min(92vw,780px);padding:11px 14px;border-radius:12px;background:#1f2937;color:#fff;box-shadow:0 14px 34px rgba(0,0,0,.34);font-size:13px;line-height:1.4}',
-      '.sh-banner button{border:0;border-radius:8px;background:#fff;color:#1f2937;padding:8px 12px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}'
+      '.sh-banner button{border:0;border-radius:8px;background:#fff;color:#1f2937;padding:8px 12px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap}',
+      '.sh-dialog-overlay{position:fixed;inset:0;z-index:980;display:grid;place-items:center;padding:18px;background:rgba(18,24,38,.5);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}',
+      '.sh-dialog-overlay.open{opacity:1;visibility:visible}',
+      '.sh-dialog{width:min(420px,94vw);padding:20px;border-radius:16px;background:var(--card,#fff);color:var(--ink,#172033);border:1px solid var(--line,#dbe3f0);box-shadow:0 24px 60px rgba(15,20,30,.34);transform:translateY(8px);transition:transform .2s ease}',
+      '.sh-dialog-overlay.open .sh-dialog{transform:translateY(0)}',
+      '.sh-dialog-title{margin:0 0 8px;font-size:17px}',
+      '.sh-dialog-msg{margin:0 0 14px;font-size:13.5px;line-height:1.5;color:var(--muted,#6b7280)}',
+      '.sh-dialog-input{width:100%;font:inherit;padding:10px 11px;border:1px solid var(--line,#dbe3f0);border-radius:10px;background:#fff;color:inherit}',
+      '.sh-dialog-input:focus{outline:3px solid rgba(23,92,211,.2);border-color:var(--primary,#175cd3)}',
+      '.sh-dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}',
+      '.sh-dialog-btn{padding:9px 14px;border:1px solid var(--line,#dbe3f0);border-radius:9px;background:transparent;color:inherit;font-size:13px;font-weight:750;cursor:pointer}',
+      'button.sh-dialog-btn:hover:not(:disabled){background:rgba(127,127,127,.12);transform:none}',
+      '.sh-dialog-ok{border-color:var(--primary,#175cd3);background:var(--primary,#175cd3);color:#fff}',
+      'button.sh-dialog-ok:hover:not(:disabled){filter:brightness(1.06);background:var(--primary,#175cd3)}',
+      '.sh-dialog-ok.danger{border-color:var(--red,#b42318);background:var(--red,#b42318)}',
+      'button.sh-dialog-ok.danger:hover:not(:disabled){background:var(--red,#b42318)}'
     ].join('');
     document.head.appendChild(style);
   }
 
-  function buildButton() {
+  /* Hộp thoại tùy biến thay cho prompt/confirm/alert của trình duyệt (bị chặn ở một số môi trường). */
+  function openDialog(options) {
+    options = options || {};
+    var previous = document.querySelector('.sh-dialog-overlay');
+    if (previous && previous.parentNode) previous.parentNode.removeChild(previous);
+
+    var overlay = document.createElement('div');
+    overlay.className = 'sh-dialog-overlay';
+
+    var box = document.createElement('div');
+    box.className = 'sh-dialog';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+
+    var title = document.createElement('h3');
+    title.className = 'sh-dialog-title';
+    title.textContent = options.title || '';
+    box.appendChild(title);
+
+    if (options.message) {
+      var message = document.createElement('p');
+      message.className = 'sh-dialog-msg';
+      message.textContent = options.message;
+      box.appendChild(message);
+    }
+
+    var input = null;
+    if (options.withInput) {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'sh-dialog-input';
+      input.maxLength = 24;
+      input.value = options.defaultValue || '';
+      box.appendChild(input);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'sh-dialog-actions';
+
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'sh-dialog-btn sh-dialog-cancel';
+    cancel.textContent = options.cancelText || 'Hủy';
+    if (options.hideCancel) cancel.style.display = 'none';
+    actions.appendChild(cancel);
+
+    var ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'sh-dialog-btn sh-dialog-ok' + (options.danger ? ' danger' : '');
+    ok.textContent = options.confirmText || 'Đồng ý';
+    actions.appendChild(ok);
+
+    box.appendChild(actions);
+    overlay.appendChild(box);
+    document.body.appendChild(overlay);
+
+    function destroy() {
+      if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      document.removeEventListener('keydown', onKey, true);
+    }
+
+    function confirm() {
+      var value = input ? input.value : true;
+      destroy();
+      if (typeof options.onConfirm === 'function') options.onConfirm(value);
+    }
+
+    function onKey(event) {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        destroy();
+      } else if (event.key === 'Enter' && !input) {
+        event.preventDefault();
+        confirm();
+      }
+    }
+
+    cancel.addEventListener('click', destroy);
+    ok.addEventListener('click', confirm);
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) destroy();
+    });
+    document.addEventListener('keydown', onKey, true);
+
+    if (input) {
+      input.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          confirm();
+        }
+      });
+    }
+
+    window.requestAnimationFrame(function () { overlay.classList.add('open'); });
+    if (input) {
+      input.focus();
+      input.select();
+    } else {
+      ok.focus();
+    }
+  }
+
+  /* Biến avatar (.user-chip) thành tài khoản ẩn danh + dropdown điều hướng. */
+  function buildAccountMenu() {
     var host = document.querySelector('.app-header-inner') ||
       document.querySelector('.app-header') ||
       document.querySelector('header') || document.body;
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'sh-history-btn';
-    button.setAttribute('aria-label', 'Mở lịch sử mô phỏng');
-    button.innerHTML = ICON + '<span class="sh-label">Lịch sử</span> <span class="sh-count">(0/' + MAX_RECORDS + ')</span>';
-    var userChip = host.querySelector('.user-chip');
-    if (userChip) host.insertBefore(button, userChip);
-    else host.appendChild(button);
-    button.addEventListener('click', openPanel);
-    elements.button = button;
-    elements.count = button.querySelector('.sh-count');
+
+    var chip = host.querySelector('.user-chip');
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.className = 'user-chip';
+      chip.innerHTML = '<div class="user-avatar" aria-hidden="true">' + ICON_USER + '</div>';
+      host.appendChild(chip);
+    }
+
+    var anonName = getAnonName();
+    var sessionId = getSessionId();
+
+    var nameSpan = chip.querySelector('span');
+    if (!nameSpan) {
+      nameSpan = document.createElement('span');
+      chip.appendChild(nameSpan);
+    }
+    nameSpan.textContent = anonName;
+    elements.nameSpan = nameSpan;
+
+    var caret = document.createElement('span');
+    caret.className = 'sh-caret';
+    caret.setAttribute('aria-hidden', 'true');
+    caret.innerHTML = ICON_CARET;
+    chip.appendChild(caret);
+
+    chip.classList.add('sh-user-chip');
+    chip.setAttribute('role', 'button');
+    chip.setAttribute('tabindex', '0');
+    chip.setAttribute('aria-haspopup', 'true');
+    chip.setAttribute('aria-expanded', 'false');
+    chip.setAttribute('aria-label', 'Tài khoản ẩn danh: ' + anonName);
+
+    var menu = document.createElement('div');
+    menu.className = 'sh-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML =
+      '<div class="sh-menu-head"><div class="sh-menu-avatar" aria-hidden="true">' + ICON_USER + '</div>' +
+      '<div><strong></strong><small>Khách ẩn danh · #' + sessionId.slice(0, 8) + '</small></div></div>' +
+      '<button type="button" class="sh-menu-item sh-menu-history" role="menuitem">' +
+      ICON_HISTORY + '<span>Lịch sử mô phỏng</span><span class="sh-count">(0/' + MAX_RECORDS + ')</span></button>' +
+      '<button type="button" class="sh-menu-item sh-menu-rename" role="menuitem">' +
+      ICON_RENAME + '<span>Đổi tên ẩn danh</span></button>';
+    menu.querySelector('strong').textContent = anonName;
+    document.body.appendChild(menu);
+
+    elements.chip = chip;
+    elements.menu = menu;
+    elements.menuName = menu.querySelector('strong');
+    elements.count = menu.querySelector('.sh-count');
+
+    chip.addEventListener('click', function (event) {
+      event.stopPropagation();
+      toggleMenu();
+    });
+    chip.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        toggleMenu();
+      }
+    });
+    menu.querySelector('.sh-menu-history').addEventListener('click', function () {
+      closeMenu();
+      openPanel();
+    });
+    menu.querySelector('.sh-menu-rename').addEventListener('click', function () {
+      renameAnon();
+    });
+    document.addEventListener('click', function (event) {
+      if (!menu.classList.contains('open')) return;
+      if (chip.contains(event.target) || menu.contains(event.target)) return;
+      closeMenu();
+    });
+    window.addEventListener('resize', function () { if (menu.classList.contains('open')) positionMenu(); });
+    window.addEventListener('scroll', closeMenu, true);
+  }
+
+  function positionMenu() {
+    if (!elements.chip || !elements.menu) return;
+    var rect = elements.chip.getBoundingClientRect();
+    var menuRect = elements.menu.getBoundingClientRect();
+    var top = rect.bottom + 8;
+    if (top + menuRect.height > window.innerHeight - 10) {
+      top = Math.max(10, rect.top - menuRect.height - 8);
+    }
+    elements.menu.style.top = top + 'px';
+    elements.menu.style.right = Math.max(10, window.innerWidth - rect.right) + 'px';
+  }
+
+  function toggleMenu() {
+    if (elements.menu.classList.contains('open')) closeMenu();
+    else openMenu();
+  }
+
+  function openMenu() {
+    if (!elements.menu) return;
+    elements.menu.classList.add('open');
+    elements.chip.classList.add('open');
+    elements.chip.setAttribute('aria-expanded', 'true');
+    positionMenu();
+  }
+
+  function closeMenu() {
+    if (!elements.menu || !elements.menu.classList.contains('open')) return;
+    elements.menu.classList.remove('open');
+    elements.chip.classList.remove('open');
+    elements.chip.setAttribute('aria-expanded', 'false');
   }
 
   function buildPanel() {
@@ -206,7 +489,9 @@
       if (event.target === overlay) closePanel();
     });
     document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && overlay.classList.contains('open')) closePanel();
+      if (event.key !== 'Escape') return;
+      if (overlay.classList.contains('open')) closePanel();
+      closeMenu();
     });
   }
 
@@ -312,9 +597,16 @@
   }
 
   function clearAll() {
-    if (!window.confirm('Xóa toàn bộ lịch sử mô phỏng của ' + config.algorithm + '? Hành động này không thể hoàn tác.')) return;
-    persist(config.algorithm, []);
-    renderList();
+    openDialog({
+      title: 'Xóa toàn bộ lịch sử',
+      message: 'Xóa toàn bộ lịch sử mô phỏng của ' + config.algorithm + '? Hành động này không thể hoàn tác.',
+      confirmText: 'Xóa toàn bộ',
+      danger: true,
+      onConfirm: function () {
+        persist(config.algorithm, []);
+        renderList();
+      }
+    });
   }
 
   function showBanner(text, onExit) {
@@ -345,7 +637,12 @@
     try {
       config.restore(clone(record.input_data), { readOnly: true });
     } catch (error) {
-      window.alert('Không thể hiển thị lại bản ghi này.');
+      openDialog({
+        title: 'Không thể hiển thị',
+        message: 'Không thể hiển thị lại bản ghi này.',
+        confirmText: 'Đóng',
+        hideCancel: true
+      });
       return;
     }
     if (typeof config.setInteractive === 'function') config.setInteractive(false);
@@ -406,7 +703,7 @@
     config = options || {};
     if (!config.algorithm) return;
     injectStyles();
-    buildButton();
+    buildAccountMenu();
     buildPanel();
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', boot);
