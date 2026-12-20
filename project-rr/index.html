@@ -127,7 +127,23 @@
             </article>
         </section>
     </main>
-    <footer class="app-footer"><div class="app-footer-inner"><span>© 2026 QuantumFlow · Round Robin Simulator</span><span>Chia lát thời gian · luân phiên công bằng giữa các tiến trình</span></div></footer>
+    <footer class="app-footer">
+        <div class="app-footer-inner">
+            <p class="footer-name">QuantumFlow</p>
+            <p class="footer-tagline">Chia lát thời gian · luân phiên công bằng giữa các tiến trình</p>
+            <p class="footer-note">Mỗi tiến trình chạy tối đa một Time Quantum; nếu chưa hoàn thành sẽ quay về cuối Ready Queue — không có tiếm quyền.</p>
+            <ul class="footer-chips">
+                <li>Time Quantum (Q)</li>
+                <li>Ready Queue</li>
+                <li>Time Slice</li>
+                <li>Độ công bằng</li>
+            </ul>
+            <div class="footer-bottom">
+                <span>© 2026 QuantumFlow · Round Robin Simulator</span>
+                <span>Time Quantum · FIFO Queue · Gantt</span>
+            </div>
+        </div>
+    </footer>
     <dialog id="glossary" class="glossary" aria-labelledby="glossaryTitle">
         <div class="glossary-header"><span aria-hidden="true">💡</span>
             <h2 id="glossaryTitle">Chú thích thuật ngữ</h2><button id="closeGlossary" class="glossary-close"

@@ -551,19 +551,69 @@
 
         .app-footer {
             background: linear-gradient(115deg, var(--dark), var(--blue));
-            color: rgba(255, 255, 255, .85)
+            color: rgba(255, 255, 255, .9);
+            padding: 32px 0 0;
+            text-align: center
         }
 
         .app-footer-inner {
             max-width: 1200px;
-            height: 56px;
             margin: 0 auto;
-            padding: 16px 24px;
+            padding: 0 24px 18px
+        }
+
+        .footer-name {
+            margin: 0 0 6px;
+            font-size: 1.3rem;
+            font-weight: 800;
+            letter-spacing: .02em;
+            color: #fff
+        }
+
+        .footer-tagline {
+            margin: 0 auto;
+            max-width: 48ch;
+            font-size: .87rem;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, .82)
+        }
+
+        .footer-note {
+            margin: 10px auto 0;
+            max-width: 62ch;
+            font-size: .8rem;
+            line-height: 1.55;
+            color: rgba(255, 255, 255, .68)
+        }
+
+        .footer-chips {
+            list-style: none;
+            margin: 18px 0 0;
+            padding: 0;
             display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            font-size: .825rem
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px
+        }
+
+        .footer-chips li {
+            padding: 6px 12px;
+            border: 1px solid rgba(255, 255, 255, .28);
+            border-radius: 999px;
+            font-size: .78rem;
+            color: rgba(255, 255, 255, .9)
+        }
+
+        .footer-bottom {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, .18);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px 18px;
+            font-size: .78rem;
+            color: rgba(255, 255, 255, .72)
         }
 
         @media(max-width:600px) {
@@ -588,13 +638,7 @@
             }
 
             .app-footer-inner {
-                height: auto;
-                min-height: 56px;
-                padding: 12px;
-                flex-direction: column;
-                justify-content: center;
-                text-align: center;
-                gap: 4px
+                padding: 0 16px 16px
             }
         }
 

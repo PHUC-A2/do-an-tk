@@ -582,19 +582,69 @@
 
         .app-footer {
             background: linear-gradient(115deg, #3f2417, #9a3f16 70%, #c66a16);
-            color: rgba(255, 255, 255, .85)
+            color: rgba(255, 255, 255, .9);
+            padding: 32px 0 0
         }
 
         .app-footer-inner {
             max-width: 1200px;
-            height: 56px;
             margin: 0 auto;
-            padding: 16px 24px;
+            padding: 0 24px 18px
+        }
+
+        .footer-main {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr;
+            gap: 28px;
+            padding-bottom: 22px;
+            border-bottom: 1px solid rgba(255, 255, 255, .18)
+        }
+
+        .footer-name {
+            margin: 0 0 6px;
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: .02em;
+            color: #fff
+        }
+
+        .footer-tagline {
+            margin: 0;
+            max-width: 36ch;
+            font-size: .85rem;
+            line-height: 1.5;
+            color: rgba(255, 255, 255, .82)
+        }
+
+        .footer-heading {
+            margin: 0 0 10px;
+            font-size: .78rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: #ffd9a8
+        }
+
+        .footer-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            display: grid;
+            gap: 7px;
+            font-size: .82rem;
+            line-height: 1.45;
+            color: rgba(255, 255, 255, .82)
+        }
+
+        .footer-bottom {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
             justify-content: space-between;
-            gap: 16px;
-            font-size: .825rem
+            gap: 8px 16px;
+            padding-top: 16px;
+            font-size: .78rem;
+            color: rgba(255, 255, 255, .72)
         }
 
         @media(max-width:600px) {
@@ -618,14 +668,15 @@
                 display: none
             }
 
-            .app-footer-inner {
-                height: auto;
-                min-height: 56px;
-                padding: 12px;
+            .footer-main {
+                grid-template-columns: 1fr;
+                gap: 20px
+            }
+
+            .footer-bottom {
                 flex-direction: column;
-                justify-content: center;
-                text-align: center;
-                gap: 4px
+                align-items: flex-start;
+                text-align: left
             }
         }
 

@@ -171,7 +171,36 @@
             </article>
         </section>
     </main>
-    <footer class="app-footer"><div class="app-footer-inner"><span>© 2026 ShortestLab · SRTF Simulator</span><span>Lập lịch ưu tiên · luôn chọn tiến trình có thời gian còn lại ngắn nhất</span></div></footer>
+    <footer class="app-footer">
+        <div class="app-footer-inner">
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <p class="footer-name">ShortestLab</p>
+                    <p class="footer-tagline">Lập lịch ưu tiên · luôn chọn tiến trình có thời gian còn lại ngắn nhất</p>
+                </div>
+                <div class="footer-col">
+                    <p class="footer-heading">Cơ chế lập lịch</p>
+                    <ul class="footer-list">
+                        <li>Ưu tiên Remaining Time nhỏ nhất</li>
+                        <li>Có tiếm quyền (preemptive)</li>
+                        <li>Không sử dụng Time Quantum</li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <p class="footer-heading">Chỉ số đánh giá</p>
+                    <ul class="footer-list">
+                        <li>Thời gian chờ trung bình (AWT)</li>
+                        <li>Thời gian quay vòng (ATAT)</li>
+                        <li>Mức sử dụng CPU &amp; Thông lượng</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© 2026 ShortestLab · SRTF Simulator</span>
+                <span>Gantt Chart · Remaining Time · Ready Queue</span>
+            </div>
+        </div>
+    </footer>
 
     <script src="history-manager.js"></script>
     <script src="script.js"></script>
